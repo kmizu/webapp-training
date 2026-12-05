@@ -1,5 +1,11 @@
 # 第4章 PostgreSQLのおさらい② JOIN・集約・トランザクション
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 1: 復習と基礎固め</span>
+  <span class="chapter-meta__pill">所要時間: 90〜120 分</span>
+  <span class="chapter-meta__pill">使う道具: psql</span>
+</div>
+
 第3章では `todos` テーブル 1 つを相手に、作成・追加・参照・更新・削除をひととおり動かしました。
 この章ではその続きとして、**まとめて数える（集約）**、**複数のテーブルをまたぐ（JOIN）**、
 **複数の SQL をひとまとめに確定する（トランザクション）** の 3 つを自分の手で試します。
@@ -17,11 +23,40 @@
 - 中間テーブルを挟んだ多対多のテーブルを作り、`INNER JOIN` / `LEFT JOIN` を使い分けられる
 - 複数の SQL を 1 つのトランザクションにまとめ、失敗時に `ROLLBACK` で全部取り消せる
 
-**所要時間の目安: 90〜120 分**
-
 ## 4.2 前提知識: 主キー・外部キーとトランザクション
 
-手を動かす前に、この章で使う概念を整理しておきましょう。
+手を動かす前に、この章で使う概念を図で整理しておきましょう。
+
+まず「ToDo 1 件に複数のタグを付け、1 つのタグを複数の ToDo で使い回す（多対多）」ためのテーブル関係です。
+
+```mermaid
+erDiagram
+  todos ||--o{ todo_tags : "紐づく"
+  tags ||--o{ todo_tags : "紐づく"
+  todos {
+    int id PK
+    text title
+    bool done
+  }
+  todo_tags {
+    int todo_id FK
+    int tag_id FK
+  }
+  tags {
+    int id PK
+    text name
+  }
+```
+
+次に、複数の SQL をひとまとめにする **トランザクション** の流れです。途中で問題が起きたら `ROLLBACK` で `BEGIN` の直前までまるごと巻き戻せます。
+
+```mermaid
+flowchart LR
+  B["BEGIN<br/>(開始)"] --> S1["SQL ① 実行"]
+  S1 --> S2["SQL ② 実行"]
+  S2 -->|"全部うまくいった"| C["COMMIT<br/>(確定して保存)"]
+  S2 -->|"途中で失敗・やり直したい"| R["ROLLBACK<br/>(全部なかったことに)"]
+```
 
 !!! note "主キーと外部キー"
     **主キー**（`PRIMARY KEY`）は「行を一意に特定するための列」です。

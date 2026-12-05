@@ -1,7 +1,13 @@
 # 付録A SQLチートシート
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">付録</span>
+  <span class="chapter-meta__pill">対象: PostgreSQL 16</span>
+  <span class="chapter-meta__pill">逆引きリファレンス</span>
+</div>
+
 第3章・第4章で使った SQL を、構文別にいつでも引ける形でまとめました。
-**PostgreSQL 16** を前提にしています。
+「あの書き方どうだったっけ？」と迷ったときの辞書として使ってください。
 
 ## この付録の使い方
 
@@ -25,19 +31,19 @@
 
 ## A.1 psql の起動と確認
 
-=== "ホストに psql が入っている場合"
+=== "コンテナの中で psql を使う（おすすめ）"
+
+    ```bash
+    docker exec -it webapp-training-db psql -U todo -d tododb
+    ```
+
+=== "パソコンに直接 psql が入っている場合"
 
     ```bash
     psql -h localhost -p 5432 -U todo -d tododb
     ```
 
     パスワードを聞かれたら `todo` と入力します（入力中は画面に何も表示されません）。
-
-=== "コンテナの中で psql を使う"
-
-    ```bash
-    docker exec -it webapp-training-db psql -U todo -d tododb
-    ```
 
 期待される出力（バージョンの数字は多少変わることがあります）:
 

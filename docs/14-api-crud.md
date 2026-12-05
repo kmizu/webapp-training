@@ -1,5 +1,11 @@
 # 第14章 CRUD API実装とテスト
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 5: Web API</span>
+  <span class="chapter-meta__pill">所要時間: 90 分</span>
+  <span class="chapter-meta__pill">作業場所: mytodo/app/ & tests/</span>
+</div>
+
 第13章で FastAPI アプリの起動と DI の骨格ができました。
 この章では、その骨格の上に **ToDo の CRUD すべて**を実装します。
 入出力のスキーマ（`schemas.py`）と業務ルール（`services.py`）を写経し、
@@ -8,7 +14,7 @@
 
 リポジトリの `sample/todo-app/` は引き続き**答え合わせ用の完成版**です。
 この章で写経する 4 ファイルはすべて完成版の実ファイルと同じ内容なので、
-写経が終わったら `diff` で答え合わせをします。
+写経が終わったら完成版と答え合わせをします。
 
 ## 14.1 この章でやること
 
@@ -21,13 +27,10 @@
 - `app/schemas.py`・`app/services.py` を写経できる
 - `app/routers/todos.py` を完成版に差し替え、7 つのエンドポイントを
   実装できる
-- curl で CRUD を一通り動作確認できる
+- curl（または Swagger UI）で CRUD を一通り動作確認できる
 - `tests/test_api.py` を写経し、`uv run pytest -v` で
   **18 個のテストがすべてパス**することを確認できる
-- 写経した 4 ファイルの `diff` が完成版と**差分なし**になることを
-  確認できる
-
-**所要時間の目安: 90 分**
+- 写経した 4 ファイルが完成版と**差分なし**になることを確認できる
 
 この章で新しく作るのは `app/schemas.py`、`app/services.py`、
 `tests/test_api.py` の 3 ファイルです。
@@ -42,7 +45,18 @@
 
 ## 14.2 前提知識
 
-コードに入る前に、この章の鍵になる 2 つの概念を押さえておきます。
+コードに入る前に、リクエストが届いてからステータスコードが返るまでの分岐を図で押さえておきましょう。
+
+```mermaid
+flowchart LR
+  REQ["HTTP リクエスト<br/>(JSON ボディ)"] --> PYD{"Pydantic 検証<br/>(型・文字数・範囲)"}
+  PYD -->|"NG (自動)"| E422["422 Unprocessable Content"]
+  PYD -->|"OK"| RT["ルーター → サービス → リポジトリ"]
+  RT -->|"対象 ID がない"| E404["404 Not Found"]
+  RT -->|"成功"| OK["200 OK / 201 Created / 204 No Content"]
+```
+
+この流れを踏まえて、2 つの概念を押さえておきます。
 
 !!! note "HTTP メソッドとステータスコード"
     第8章で設計したとおり、この API では操作ごとに意味の合う

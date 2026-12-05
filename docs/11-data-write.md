@@ -1,7 +1,13 @@
 # 第11章 リポジトリ（Write系）とタグの多対多
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 4: データアクセス層</span>
+  <span class="chapter-meta__pill">所要時間: 90 分</span>
+  <span class="chapter-meta__pill">作業場所: mytodo/app/repositories.py</span>
+</div>
+
 第10章で、ToDo アプリの「読み取り系」が動くようになりました。
-あの時点の `repositories.py` は、完成版と `diff` を取ると
+あの時点の `repositories.py` は、完成版と差分を取ると
 「Write 系の関数と `_UNSET`、先頭の import 2 行のぶんだけ
 完成版のほうが長い」状態で、それらの `+` 行はこの章で写経すると予告していました。
 この章ではその予告を回収し、`mytodo/app/repositories.py` に
@@ -22,12 +28,9 @@
 - 多対多とは何か、JOIN テーブル（中間テーブル）でどう表すかを説明できる
 - UPSERT（`INSERT ... ON CONFLICT`）が何をする構文かを説明できる
 - `repositories.py` に Write 系 6 関数と `_UNSET`、import 2 行を追記できる
-- `diff -u mytodo/app/repositories.py sample/todo-app/app/repositories.py` で
-  **差分なし**を確認できる
+- 完成版 `sample/todo-app/app/repositories.py` と比較して **差分なし** を確認できる
 - 使い捨てスクリプト `try_write.py` で作成・更新・削除・タグ付け替えを
   実際に動かせる
-
-**所要時間の目安: 90 分**
 
 この章で新しく作るファイルはありません。既存の `mytodo/app/repositories.py`
 への**追記**が本体で、あとは動作確認用の使い捨てスクリプト
@@ -66,7 +69,15 @@ mytodo/
 
 ## 11.2 前提知識
 
-コードに入る前に、この章の鍵になる 2 つの考え方を押さえておきます。
+コードに入る前に、この章でいちばん面白いポイントである **「タグの付け替え（`replace_tags`）」の流れ** を図で見ておきましょう。
+
+```mermaid
+flowchart LR
+  S1["1. いま付いている紐付けを<br/>todo_tags から全削除"] --> S2["2. 新しいタグ名を<br/>tags に登録 (重複は無視)"]
+  S2 --> S3["3. 新しい (todo_id, tag_id) を<br/>todo_tags に登録"]
+```
+
+「どれが増えてどれが減ったか」を Python でちまちま比較する代わりに、「一度その ToDo の紐付けを消してから付け直す」とシンプルでバグが出にくくなります。これを踏まえて、2 つの考え方を押さえておきます。
 
 !!! note "多対多と JOIN テーブル（中間テーブル）"
     ToDo とタグは **多対多** の関係です。1 つの ToDo に複数のタグを

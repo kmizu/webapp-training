@@ -1,10 +1,16 @@
 # 第16章 htmxで動的UI
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 6: 画面づくり</span>
+  <span class="chapter-meta__pill">所要時間: 45 分</span>
+  <span class="chapter-meta__pill">内容: htmx の仕組みを解き明かす</span>
+</div>
+
 第15章では、`hx-` で始まる属性や `/htmx/...` というエンドポイントを
 「おまじない」として写経し、ページ全体を読み込み直さない**部分更新**で
 ToDo アプリが動くことを確認しました。この章で写経する新しい部品は
 ありません（やってみようで小さな拡張を 1 つだけ書きます）。
-あのおまじないの正体——**htmx** というライブラリと、第15章で写経した
+あのおまじないの正体 ── **htmx** というライブラリと、第15章で写経した
 4 箇所の部品（`base.html` の script タグ、`index.html` の 2 つのフォーム、
 `_row.html` のボタン、`pages.py` の htmx 用エンドポイント）の仕組みを、
 1 つずつ解説します。
@@ -23,12 +29,10 @@ ToDo アプリが動くことを確認しました。この章で写経する新
   レスポンスを観察できる
 - 新しい `hx-` 属性を自分で試して、挙動の変化を観察できる
 
-**所要時間の目安: 45 分**
-
 !!! info "前提となる状態"
     - 第15章末時点の `mytodo/` がある（ブラウザで一覧・絞り込み・
-      追加・切替・削除が動き、`pages.py`・テンプレート・CSS の
-      `diff` が完成版と差分なし）
+      追加・切替・削除が動き、`pages.py`・テンプレート・CSS が
+      完成版と差分なし）
     - 第0章の Docker の PostgreSQL が起動している
       （`docker compose up -d`）
     - シードデータが入った状態である（この章の動作確認で
@@ -36,8 +40,21 @@ ToDo アプリが動くことを確認しました。この章で写経する新
 
 ## 16.2 前提知識
 
-第15章で写経した部品を読み解く前に、鍵になる概念を 3 つ
-押さえておきます。
+第15章で写経した部品を読み解く前に、「完了ボタン」を押したときに htmx が裏側で何をしているかを図で見ておきましょう。
+
+```mermaid
+sequenceDiagram
+  participant User as ユーザー
+  participant HTMX as ブラウザ (htmx)
+  participant FastAPI as FastAPI (pages.py)
+
+  User->>HTMX: 完了チェックをクリック
+  HTMX->>FastAPI: POST /htmx/todos/1/toggle (hx-post)
+  FastAPI-->>HTMX: 1行ぶんの HTML 断片 (_row.html) だけ返す
+  HTMX->>HTMX: hx-target の要素を hx-swap で差し替え<br/>(ページ全体は再読み込みしない!)
+```
+
+この流れを踏まえて、鍵になる概念を 3 つ押さえておきます。
 
 !!! note "部分更新とは"
     昔ながらの Web アプリでは、リンクを開くたび、フォームを送るたびに

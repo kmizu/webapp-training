@@ -1,21 +1,63 @@
 # 第0章 環境構築
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 1: 復習と基礎固め</span>
+  <span class="chapter-meta__pill">所要時間: 60〜90 分</span>
+  <span class="chapter-meta__pill">Windows / macOS / Linux 対応</span>
+</div>
+
 実装に入る前に、開発環境を整えます。
-この章は全章の土台です。ここで構築する **PostgreSQL（Docker コンテナ）** と **Python 環境（uv）** を、
-このあとのすべての章で使い続けます。ここでつまずくと後がつらいので、
-**ひとつずつ確認しながら**進めましょう。
+この章で作る **PostgreSQL（データベース）** と **Python 環境（uv）** は、このあとの全章でずっと使い続けます。急がなくて大丈夫なので、**ひとつずつ「期待される出力」と見比べながら**進めましょう。
+
+!!! tip "はじめてのコマンド操作で迷ったら"
+    このテキストでは、黒い画面（ターミナル）にコマンドを打ち込んで進めます。
+
+    === "Windows"
+
+        スタートメニューから **「PowerShell」**（または **「Windows ターミナル」**）を開きます。VS Code を使う場合は、メニューの「ターミナル」→「新しいターミナル」から開くと便利です。
+
+    === "macOS"
+
+        Spotlight（++cmd+space++）で **「ターミナル」** と入力して開きます。VS Code 内のターミナルでも OK です。
+
+    === "Linux"
+
+        普段使っているターミナルエミュレータを開きます。
+
+    **「リポジトリのルート」とは？** ── この教材のファイル一式（`docker-compose.yml` や `mkdocs.yml` が置いてある一番上のフォルダ）のことです。まだ手元にない場合は、次のどちらかで用意してください。
+
+    ```bash
+    # Git が入っている場合（おすすめ）
+    git clone https://github.com/kmizu/webapp-training.git
+    cd webapp-training
+    ```
+
+    Git が入っていない場合は、[GitHub のページ](https://github.com/kmizu/webapp-training) の緑色の **Code** ボタン → **Download ZIP** からダウンロードして展開し、展開したフォルダをターミナルで開いてください（`cd 展開したフォルダのパス`）。
 
 ## 0.1 この章でやること
 
 この章が終わったときに、次のことができる状態を目指します。
 
 - Docker で PostgreSQL 16 が起動し、`psql` で接続できる
-- uv で Python 3.12 以上とこのリポジトリの依存パッケージがインストールされている
-- エディタで Python ファイルを編集できる
-
-**所要時間の目安: 60〜90 分**（Docker や uv のインストールを含む。回線速度によって前後します）
+- `uv` で Python 3.12 以上とこのリポジトリの依存パッケージがインストールされている
+- エディタ（VS Code など）で Python ファイルを編集できる
 
 ## 0.2 前提知識
+
+最初に、これから入れる道具が**自分のパソコンの中でどんな関係になるのか**を図で見ておきましょう。細かい理屈はあとからついてくるので、「こういう箱どうしがつながるんだな」くらいのイメージで十分です。
+
+```mermaid
+flowchart LR
+  subgraph PC["あなたのパソコン（ホスト）"]
+    ED["エディタ<br/>(VS Code など)"]
+    PY["Python 実行環境<br/>(.venv / uv で管理)"]
+    subgraph DK["Docker コンテナ"]
+      PG[("PostgreSQL 16<br/>ポート 5432")]
+    end
+  end
+  ED -- "コードを書く" --> PY
+  PY -- "localhost:5432 で接続" --> PG
+```
 
 この章では「ツールの使い方」だけでなく、ツールが**何をしてくれているのか**も説明します。
 あとの章でエラーが出たときに原因を切り分ける土台になるので、軽く目を通してから進めてください。
@@ -219,7 +261,10 @@ INFO    -  [xx:xx:xx] Serving on http://127.0.0.1:8000/
 ```
 
 ブラウザで <http://127.0.0.1:8000/> を開き、このページが表示されれば OK です。
-確認できたら `Ctrl` + `C` で停止してください。
+確認できたら ++ctrl+c++ で停止してください。
+
+!!! info "オンラインでこのページを読んでいる場合"
+    テキスト自体はすでに Web 上で読めているので、`mkdocs serve` を毎回立ち上げる必要はありません。ここでは「`uv run` で仮想環境の中のツールがちゃんと動くこと」を確かめるために 1 回だけ試しています。
 
 !!! tip "uv run とは"
     `uv run <コマンド>` は「このプロジェクトの仮想環境（`.venv/`）の中でコマンドを実行する」
@@ -292,22 +337,21 @@ webapp-training-db   postgres:16   Up xx seconds (healthy)   0.0.0.0:5432->5432/
 Python のコードを介さずに直接 SQL を打てるので、「アプリのバグなのか、そもそも DB の
 データがおかしいのか」を切り分けるときの最後の頼みの綱になります。
 
-=== "ホストに psql が入っている場合"
-
-    ```bash
-    psql -h localhost -p 5432 -U todo -d tododb
-    ```
-
-    パスワードを聞かれたら `todo` と入力します（入力中は画面に何も表示されません）。
-
-=== "コンテナの中で psql を使う（ホストに入れたくない場合）"
+=== "コンテナの中の psql を使う（おすすめ・追加インストール不要）"
 
     ```bash
     docker exec -it webapp-training-db psql -U todo -d tododb
     ```
 
-    コンテナの中には `psql` が最初から入っているので、この方法ならホストへの
-    インストールは不要です。
+    コンテナの中には `psql` が最初から入っているので、この方法ならパソコンへの追加インストールは不要です。迷ったらこちらを使ってください。
+
+=== "パソコンに直接 psql が入っている場合"
+
+    ```bash
+    psql -h localhost -p 5432 -U todo -d tododb
+    ```
+
+    パスワードを聞かれたら `todo` と入力します（入力中は画面に何も表示されませんが、そのまま打って ++enter++ を押してください）。
 
 期待される出力:
 
@@ -372,16 +416,31 @@ Pylance は、コードに書いた型ヒントをもとに「`int` を渡すは
 
 `.vscode/settings.json` の例:
 
-```json
-{
-  "python.defaultInterpreterPath": ".venv/bin/python",
-  "[python]": {
-    "editor.formatOnSave": true,
-    "editor.defaultFormatter": "charliermarsh.ruff"
-  },
-  "ruff.organizeImports": true
-}
-```
+=== "Windows"
+
+    ```json title=".vscode/settings.json"
+    {
+      "python.defaultInterpreterPath": ".venv/Scripts/python.exe",
+      "[python]": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "charliermarsh.ruff"
+      },
+      "ruff.organizeImports": true
+    }
+    ```
+
+=== "macOS / Linux"
+
+    ```json title=".vscode/settings.json"
+    {
+      "python.defaultInterpreterPath": ".venv/bin/python",
+      "[python]": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "charliermarsh.ruff"
+      },
+      "ruff.organizeImports": true
+    }
+    ```
 
 ## 0.9 チェックポイント
 

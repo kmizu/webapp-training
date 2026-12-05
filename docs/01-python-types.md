@@ -1,12 +1,17 @@
 # 第1章 Pythonのおさらい① 型ヒントとdataclass
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 1: 復習と基礎固め</span>
+  <span class="chapter-meta__pill">所要時間: 45〜60 分</span>
+  <span class="chapter-meta__pill">作業場所: practice/</span>
+</div>
+
 第0章で環境が整ったので、ここから Python の準備運動です。
 この章と次章では、入門書にはあまり載っていないけれど**実用コードでは当たり前に使われる**
-2 つの仕組み —— **型ヒント** と **dataclass** —— を扱います。
+2 つの仕組み ── **型ヒント** と **dataclass** ── を扱います。
 
 どちらも「書いたことがない」前提で、**なぜ使うのか** から説明します。
-この章で書くコードはすべて練習用です。リポジトリのルートに `practice/` ディレクトリを
-作り、その中にファイルを置いて進めてください。
+この章で書くコードはすべて練習用です。リポジトリのルートに `practice/` フォルダを作り、その中にファイルを置いて進めてください。
 
 ## 1.1 この章でやること
 
@@ -16,8 +21,6 @@
 - `list[float]` や `str | None` といった表記の意味がわかる
 - `@dataclass` で「データを持つだけのクラス」を作れる
 - 型ヒントが実行時にはチェック**されない**ことを理解している
-
-**所要時間の目安: 45〜60 分**
 
 ## 1.2 前提知識: 実用コードではなぜ型を書くのか
 
@@ -66,20 +69,33 @@ Python には、変数や引数の「型」を宣言しなくても動く、と�
 
 ## 1.3 型ヒントの基本
 
-まずは書き方を見ます。`practice/types_basic.py` を作って、次を写してください。
+型ヒントは「書くとき」と「動かすとき」で扱いがちがいます。まず全体像だけ図でつかんでおきましょう。
 
-```python
-def add(a: int, b: int) -> int:
+```mermaid
+flowchart LR
+  CODE["型ヒント付きのコード<br/>def add(a: int, b: int) -> int:"]
+  CODE -->|"書いている最中"| IDE["エディタ (Pylance)<br/>型の食い違いを赤波線で警告"]
+  CODE -->|"Web アプリ起動後"| FA["FastAPI (第13章)<br/>入力チェックや /docs に活用"]
+  CODE -->|"python で実行するとき"| PY["Python 本体<br/>注釈として無視してそのまま実行"]
+```
+
+まずは書き方を見ます。`practice/types_basic.py` を作って、次を写してください（コード右側の `+` マークをクリックすると各行の補足が見られます）。
+
+```python title="practice/types_basic.py"
+def add(a: int, b: int) -> int:  # (1)!
     return a + b
 
 
-def greet(name: str) -> None:
+def greet(name: str) -> None:  # (2)!
     print(f"hello, {name}")
 
 
 print(add(2, 3))
 greet("alice")
 ```
+
+1. 引数の後ろの `: int` は「整数を受け取るよ」、`-> int` は「整数を返すよ」という注釈です。
+2. `-> None` は「`return` で値を返さない関数だよ」という意味です。
 
 引数名の後ろの `: int` が「この引数は `int`」、
 `-> int` が「この関数は `int` を返す」という注釈です。

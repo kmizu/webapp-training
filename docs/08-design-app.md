@@ -1,5 +1,11 @@
 # 第8章 要件・画面・API設計
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 3: ToDo アプリの設計</span>
+  <span class="chapter-meta__pill">所要時間: 60 分</span>
+  <span class="chapter-meta__pill">作業: 設計 + mytodo/ 作成</span>
+</div>
+
 ここからは、いよいよ ToDo アプリ本体に入ります。
 ただし、いきなりコードは書きません。この章では **何を作るかを紙の上で決める**
 作業（設計）を行い、第10章以降の写経の準備を整えます。
@@ -13,16 +19,28 @@
   挙げられる
 - REST API の「URL は名詞、操作は HTTP メソッド」という考え方を説明できる
 - 作るアプリの要件・画面・API を、自分の言葉で説明できる
-- 第10章以降の写経で使う `mytodo/` ディレクトリを作成済みにする
-
-**所要時間の目安: 60 分**
+- 第10章以降の写経で使う `mytodo/` フォルダを作成済みにする
 
 この章で書くのは文章と図だけで、動かすコードはありません。
-最後に `mytodo/` ディレクトリを 1 つ作るだけです。
+最後に `mytodo/` フォルダを 1 つ作るだけです。
 
 ## 8.2 前提知識
 
-Web アプリの設計に入る前に、3 つの概念を押さえておきます。
+Web アプリの設計に入る前に、ブラウザとサーバーの間で何が往復しているかを図でイメージしておきましょう。
+
+```mermaid
+sequenceDiagram
+  participant Client as ブラウザ / curl (クライアント)
+  participant Server as FastAPI サーバー
+  participant DB as PostgreSQL
+
+  Client->>Server: HTTP リクエスト<br/>例: POST /api/todos<br/>ボディ: {"title": "牛乳を買う"}
+  Server->>DB: INSERT INTO todos ...
+  DB-->>Server: 作成された行 (id=1)
+  Server-->>Client: HTTP レスポンス<br/>ステータス: 201 Created<br/>ボディ: {"id": 1, "title": "牛乳を買う", ...}
+```
+
+この往復のルールを踏まえて、3 つの概念を押さえておきます。
 
 !!! note "なぜ設計してから書くのか"
     コードから書き始めても、動くものはできます。ただ、途中で

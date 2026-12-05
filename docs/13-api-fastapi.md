@@ -1,5 +1,11 @@
 # 第13章 FastAPI入門 起動とDI
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 5: Web API</span>
+  <span class="chapter-meta__pill">所要時間: 60 分</span>
+  <span class="chapter-meta__pill">作業場所: mytodo/app/</span>
+</div>
+
 第12章までで、データアクセス層とそのテストが完成しました。
 この章から、いよいよその上に **HTTP API** を載せていきます。
 使うのは [FastAPI](https://fastapi.tiangolo.com/) です。
@@ -24,8 +30,6 @@
 - `app/main.py` と `app/routers/`（`__init__.py` と `todos.py` の骨格）を
   写経し、uvicorn で起動して curl で動作確認できる
 
-**所要時間の目安: 60 分**
-
 この章で新しく作るのは 3 ファイルだけです
 （`app/main.py`、`app/routers/__init__.py`、`app/routers/todos.py`）。
 既存のファイルには一切手を付けません。
@@ -35,9 +39,22 @@
     - 第0章の Docker の PostgreSQL が起動している（`docker compose up -d`）
     - `init-db` 適用済みで、シードデータが入った状態である
 
+!!! tip "Windows（PowerShell）で `curl` を使うときの注意"
+    Windows の PowerShell では、`curl` と打つと本物の curl ではなく別コマンド（`Invoke-WebRequest`）が動いてしまい、`-X POST` などのオプションでエラーになります。PowerShell で試すときは **`curl.exe`** と打つか、ブラウザで <http://127.0.0.1:8000/docs>（Swagger UI）を開いてボタンを押して試すのがおすすめです。
+
 ## 13.2 前提知識
 
-コードに入る前に、この章の鍵になる 3 つの概念を押さえておきます。
+コードに入る前に、リクエストがサーバーに届いてから DB にたどり着くまでの部品のつながりを図で見ておきましょう。
+
+```mermaid
+flowchart LR
+  C["ブラウザ / curl"] -->|"HTTP (ポート 8000)"| UV["uvicorn<br/>(ASGI サーバー)"]
+  UV --> FA["FastAPI (main.py)<br/>URL を振り分け"]
+  FA --> RT["APIRouter<br/>(routers/todos.py)"]
+  RT -->|"Depends(get_conn)<br/>DB接続を自動注入"| DB["db.py → PostgreSQL"]
+```
+
+この図の 3 つのキーワードを順番に押さえておきます。
 
 !!! note "Web サーバーと ASGI / uvicorn"
     第8章で学んだとおり、Web アプリはクライアント（ブラウザなど）と

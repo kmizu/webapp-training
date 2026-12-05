@@ -1,5 +1,11 @@
 # 第7章 dict_rowとコネクションプール
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 2: Python と DB をつなぐ</span>
+  <span class="chapter-meta__pill">所要時間: 60 分</span>
+  <span class="chapter-meta__pill">作業場所: practice/</span>
+</div>
+
 第6章までで、Python から PostgreSQL を「動かす」「安全に動かす」ことは
 できるようになりました。この章では「**実用的に使える**」状態に近づけます。
 
@@ -17,9 +23,7 @@
 - モジュールレベルのプール、`get_pool()`、`connection()` という
   `app/db.py` の構造を説明できる
 
-**所要時間の目安: 60 分**
-
-この章でも、書くコードはすべてリポジトリルート直下の `practice/` ディレクトリに
+この章でも、書くコードはすべてリポジトリルート直下の `practice/` フォルダに
 置き、実行はリポジトリのルートで `uv run` で行います。
 これまでと違うのは、`psycopg-pool` という**別パッケージも必要になる**点です。
 実行コマンドは次の形になります（`--with` を 2 つ並べます）。
@@ -32,7 +36,21 @@ uv run --with 'psycopg[binary]' --with psycopg-pool python practice/xxx.py
 
 ## 7.2 前提知識
 
-この章の主役はコネクションプールです。まず「なぜ必要なのか」を押さえておきましょう。
+この章の主役はコネクションプールです。リクエストのたびに新しく接続を作るのではなく、あらかじめ用意した接続を「借りて → 使って → 返す」流れを図で確認しておきましょう。
+
+```mermaid
+sequenceDiagram
+  participant Req as リクエスト処理
+  participant Pool as ConnectionPool (駐車場)
+  participant PG as PostgreSQL
+
+  Note over Pool,PG: 起動時に接続を数本あらかじめ確保
+  Req->>Pool: with pool.connection() as conn: (借りる)
+  Pool-->>Req: 空いている接続を貸し出す
+  Req->>PG: SQL を実行
+  PG-->>Req: 結果を返す
+  Req->>Pool: with ブロック終了 (自動で返却)
+```
 
 !!! note "接続を 1 本張るにはコストがかかる"
     第5章から何気なく書いてきた `psycopg.connect(...)` ですが、裏側では

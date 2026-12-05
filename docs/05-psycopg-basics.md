@@ -1,5 +1,11 @@
 # 第5章 psycopg入門 接続と基本のCRUD
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 2: Python と DB をつなぐ</span>
+  <span class="chapter-meta__pill">所要時間: 60〜90 分</span>
+  <span class="chapter-meta__pill">作業場所: practice/</span>
+</div>
+
 第3〜4章では psql から直接 SQL を打ち込みました。
 この章からはいよいよ **Python から PostgreSQL を操作**します。
 第0章で Docker に立てたデータベースに Python スクリプトから接続し、
@@ -15,14 +21,27 @@
 - `SELECT` の結果を `fetchone()` / `fetchall()` で受け取れる
 - `%s` プレースホルダで値を渡して `INSERT` でき、`RETURNING id` で採番された `id` を受け取れる
 
-**所要時間の目安: 60〜90 分**
-
-この章でも、書くコードはすべてリポジトリルート直下の `practice/` ディレクトリに置き、
+この章でも、書くコードはすべてリポジトリルート直下の `practice/` フォルダに置き、
 実行はリポジトリのルートで行います（第2章と同じ決まりです）。
 
 ## 5.2 前提知識: クライアント/サーバーとドライバ
 
-手を動かす前に、登場人物の整理をしておきましょう。
+手を動かす前に、登場人物の整理をしておきましょう。Python と PostgreSQL がどうやり取りするかを図で見ると、全体が一気につかみやすくなります。
+
+```mermaid
+sequenceDiagram
+  participant Py as Python スクリプト
+  participant Drv as psycopg (ドライバ)
+  participant PG as PostgreSQL (Docker)
+
+  Py->>Drv: psycopg.connect(DSN)
+  Drv->>PG: 接続（コネクション確立）
+  Py->>Drv: cur.execute("SELECT ...")
+  Drv->>PG: SQL を送信
+  PG-->>Drv: 検索結果の行を返す
+  Drv-->>Py: cur.fetchall() で受け取る
+```
+
 難しい理屈は後回しで、「何のことか」がわかれば十分です。
 
 !!! note "クライアント/サーバーモデル"
@@ -95,17 +114,21 @@ uv run --with 'psycopg[binary]' python -c "import psycopg; print(psycopg.__versi
 まず、接続の確認だけを行う小さなスクリプトを自分で書きます。
 `practice/check_connection.py` を新しく作って、次の内容を写してください。
 
-```python
+```python title="practice/check_connection.py"
 import psycopg
 
-DSN = "host=localhost port=5432 dbname=tododb user=todo password=todo"
+DSN = "host=localhost port=5432 dbname=tododb user=todo password=todo"  # (1)!
 
-with psycopg.connect(DSN) as conn:
-    with conn.cursor() as cur:
+with psycopg.connect(DSN) as conn:  # (2)!
+    with conn.cursor() as cur:  # (3)!
         cur.execute("SELECT version()")
         row = cur.fetchone()
         print("接続成功:", row[0])
 ```
+
+1. 接続先（ホスト・ポート・DB名・ユーザー・パスワード）を 1 本の文字列（DSN）にまとめています。
+2. コネクション（DB との通信路）を開きます。`with` ブロックを抜けると自動で閉じてくれます。
+3. SQL を送る窓口（カーソル）を開きます。こちらも `with` で自動クローズされます。
 
 リポジトリのルートで実行します（PostgreSQL コンテナが動いていなければ、
 先に `docker compose up -d` で起動してください）。

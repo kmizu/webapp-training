@@ -1,5 +1,11 @@
 # 第3章 PostgreSQLのおさらい① DDL/DML/SELECT
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 1: 復習と基礎固め</span>
+  <span class="chapter-meta__pill">所要時間: 90〜120 分</span>
+  <span class="chapter-meta__pill">使う道具: psql</span>
+</div>
+
 この章から、データベースの準備運動です。
 「SQL を昔少しだけ触ったことがある」「ほぼ初めて」という状態を前提に、
 **psql の起動のしかた**から始めて、テーブルの作成・データの追加・参照・更新・削除までを
@@ -18,11 +24,18 @@
 - `NULL` の扱い（`IS NULL`）と、`WHERE` を忘れた `UPDATE` / `DELETE` の危険さを説明できる
 - `BEGIN` / `COMMIT` / `ROLLBACK` で「失敗してもやり直せる」操作ができる
 
-**所要時間の目安: 90〜120 分**
-
 ## 3.2 前提知識: リレーショナルDBとSQL
 
-手を動かす前に、言葉の整理だけしておきましょう。
+手を動かす前に、言葉の整理だけしておきましょう。まずは「あなたが打った SQL がどこへ届くのか」の全体図です。
+
+```mermaid
+flowchart LR
+  YOU["あなた"] -->|"SQL を入力"| PSQL["psql<br/>(操作用の窓口)"]
+  PSQL -->|"SQL を送信"| PG[("PostgreSQL<br/>(データベース本体)")]
+  PG -->|"結果を返す"| PSQL
+  PG --- TBL["todos テーブル<br/>(行と列でデータを保存)"]
+```
+
 難しい理屈は後回しで、「何のことか」がわかれば十分です。
 
 !!! note "リレーショナルデータベースとは"
@@ -86,19 +99,19 @@ docker compose up -d
 
 psql で接続します。第0章と同じ、2 つの方法のどちらでも構いません。
 
-=== "ホストに psql が入っている場合"
+=== "コンテナの中の psql を使う（おすすめ）"
+
+    ```bash
+    docker exec -it webapp-training-db psql -U todo -d tododb
+    ```
+
+=== "パソコンに直接 psql が入っている場合"
 
     ```bash
     psql -h localhost -p 5432 -U todo -d tododb
     ```
 
     パスワードを聞かれたら `todo` と入力します（入力中は画面に何も表示されません）。
-
-=== "コンテナの中で psql を使う"
-
-    ```bash
-    docker exec -it webapp-training-db psql -U todo -d tododb
-    ```
 
 期待される出力:
 
@@ -111,7 +124,12 @@ tododb=#
 
 最後の行の **`tododb=#`** が psql のプロンプトです。
 「`tododb` というデータベースに接続中ですよ」という意味で、
-ここに SQL を打ち込んで Enter を押すと実行されます。
+ここに SQL を打ち込んで ++enter++ を押すと実行されます。
+
+!!! tip "いまどの画面に打っているかを見分けるコツ"
+    - 普通のターミナル（`PS C:\...>` や `$`）では、`docker` や `uv` などのコマンドを打ちます。
+    - **`tododb=#`** が表示されている間は psql の中にいるので、**SQL 文（末尾に `;`）** や **`\dt` / `\q`** を打ちます。
+    - もし `tododb-#` のように `=` が `-` に変わっていたら、「前の SQL にセミコロン `;` を付け忘れて入力途中ですよ」という合図です。`;` を打って ++enter++ か、++ctrl+c++ で入力を取り消せます。
 
 終了するときは `\q` です。SQL ではなく psql のメタコマンドなので、セミコロンは付けません。
 

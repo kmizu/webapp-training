@@ -1,5 +1,11 @@
 # 第17章 設定・ログ・例外ハンドリング
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 7: 仕上げ</span>
+  <span class="chapter-meta__pill">所要時間: 60 分</span>
+  <span class="chapter-meta__pill">作業場所: mytodo/app/main.py & .env</span>
+</div>
+
 第16章までで、ブラウザから ToDo を作って、切り替えて、消せるアプリが
 完成しました。この章はその**仕上げ**です。やることは 3 つあります。
 
@@ -27,19 +33,16 @@
   説明できる
 - `@app.middleware("http")` と `@app.exception_handler(Exception)` が
   それぞれ何をするか説明できる
-- `mytodo/app/main.py` を完成させ、`diff` が完成版と**差分なし**
-  になることを確認できる
+- `mytodo/app/main.py` を完成させ、完成版と**差分なし**になることを確認できる
 - 起動中のサーバーのターミナルにリクエストログが 1 行ずつ出ることを
   確認できる
 - `services.py` の `validate_due_on` が完成版のルーターから
   呼ばれていない理由と、組み込む場合の手順を説明できる
 - 公開前のセキュリティチェックリストの各項目の理由を説明できる
 
-**所要時間の目安: 60 分**
-
 !!! info "前提となる状態"
     - 第16章末時点の `mytodo/` がある（ブラウザで一覧・絞り込み・
-      追加・切替・削除が動き、第15章の `diff` 答え合わせ済み）
+      追加・切替・削除が動き、第15章の答え合わせ済み）
     - 第0章の Docker の PostgreSQL が起動している
       （`docker compose up -d`）
     - シードデータが入った状態である（この章の動作確認で
@@ -47,7 +50,37 @@
 
 ## 17.2 前提知識
 
-コードに入る前に、この章の鍵になる概念を 4 つ押さえておきます。
+コードに入る前に、ミドルウェアと例外ハンドラがリクエストのどこで動くかを図でつかんでおきましょう。
+
+```mermaid
+flowchart LR
+  REQ["リクエスト"] --> MW1["ミドルウェア (入口)<br/>処理時間の計測を開始"]
+  MW1 --> RT["ルーター処理"]
+  RT -->|"正常"| MW2["ミドルウェア (出口)<br/>メソッド・URL・処理時間をログ出力"]
+  RT -->|"予期せぬエラー"| EX["全体例外ハンドラ<br/>エラー詳細をログに出し<br/>安全な 500 を返す"]
+  EX --> MW2
+  MW2 --> RES["レスポンス"]
+```
+
+!!! tip "Windows（PowerShell）で環境変数を一時的に渡すには"
+    本文では `LOG_LEVEL=DEBUG uv run ...`（macOS / Linux 向け）の書き方が登場しますが、Windows の PowerShell では書き方が少し違います。
+
+    === "Windows（PowerShell）"
+
+        ```powershell
+        $env:LOG_LEVEL = "DEBUG"
+        uv run uvicorn app.main:app --reload
+        ```
+
+    === "macOS / Linux"
+
+        ```bash
+        LOG_LEVEL=DEBUG uv run uvicorn app.main:app --reload
+        ```
+
+    なお、この章で作る `--env-file .env` の方式なら Windows でも macOS でもまったく同じコマンドで動きます。
+
+それでは、この章の鍵になる概念を 4 つ押さえておきます。
 
 !!! note "環境変数とは"
     **環境変数**は、OS がプロセスに渡す名前つきの値の仕組みです。

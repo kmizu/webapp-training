@@ -1,6 +1,12 @@
 # 第12章 データアクセス層のテスト
 
-第10〜11章で `repositories.py` を完成させ、`diff` で完成版と一致することも
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 4: データアクセス層</span>
+  <span class="chapter-meta__pill">所要時間: 60 分</span>
+  <span class="chapter-meta__pill">作業場所: mytodo/tests/</span>
+</div>
+
+第10〜11章で `repositories.py` を完成させ、完成版と一致することも
 確認しました。この章では、そのデータアクセス層に **pytest でテストを書きます**。
 
 方針は、**モックを使わず、本物の PostgreSQL に対してテストを書く**ことです。
@@ -11,7 +17,7 @@ SQL のミス（カラム名の打ち間違い、`ORDER BY` の並び順、`ON C
 
 リポジトリの `sample/todo-app/` は引き続き**答え合わせ用の完成版**です。
 この章で写経する `tests/` のコードも、完成版 `sample/todo-app/tests/` の
-実ファイルと同じ内容なので、写経が終わるたびに `diff` で答え合わせをします。
+実ファイルと同じ内容なので、写経が終わるたびに完成版と答え合わせをします。
 
 ## 12.1 この章でやること
 
@@ -21,12 +27,10 @@ SQL のミス（カラム名の打ち間違い、`ORDER BY` の並び順、`ON C
 - pytest のフィクスチャ（`@pytest.fixture`）と `yield` の流れを説明できる
 - `uv add --group dev pytest` で開発用の依存を登録できる
 - `tests/__init__.py` / `tests/conftest.py` / `tests/test_repositories.py` を
-  写経し、`diff` で完成版と答え合わせできる
+  写経し、完成版と答え合わせできる
 - `uv run pytest -v` を実行して **10 個のテストがすべてパス**することを確認できる
 
-**所要時間の目安: 60 分**
-
-この章で新しく作るのは `mytodo/tests/` ディレクトリと、その中の 3 ファイルだけです。
+この章で新しく作るのは `mytodo/tests/` フォルダと、その中の 3 ファイルだけです。
 `app/` や `migrations/` には一切手を付けません。
 
 !!! info "前提となる状態"
@@ -36,7 +40,25 @@ SQL のミス（カラム名の打ち間違い、`ORDER BY` の並び順、`ON C
 
 ## 12.2 前提知識
 
-コードに入る前に、この章の鍵になる 3 つの考え方を押さえておきます。
+コードに入る前に、「本物の DB を使ってテストするのに、なぜ DB が汚れないのか？」の仕組みを図で見ておきましょう。
+
+```mermaid
+sequenceDiagram
+  participant PT as pytest
+  participant FX as conftest.py (conn フィクスチャ)
+  participant T as test_xxx(conn)
+  participant PG as PostgreSQL
+
+  PT->>FX: テスト開始前に呼び出し
+  FX->>PG: 接続を開く (autocommit=False)
+  FX-->>T: yield conn (接続を渡す)
+  T->>PG: INSERT / UPDATE / DELETE で検証
+  T-->>FX: テスト関数が終了
+  FX->>PG: conn.rollback() (変更を全部なかったことに!)
+  FX->>PG: conn.close()
+```
+
+この流れを念頭に置いて、3 つの考え方を押さえておきます。
 
 !!! note "テストの独立性"
     テストは、**書いた順番や実行した順番に関係なく、いつ・何度実行しても

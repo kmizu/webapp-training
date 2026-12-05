@@ -1,5 +1,11 @@
 # 第2章 Pythonのおさらい② with・モジュール・pytest
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 1: 復習と基礎固め</span>
+  <span class="chapter-meta__pill">所要時間: 60〜90 分</span>
+  <span class="chapter-meta__pill">作業場所: practice/</span>
+</div>
+
 第1章に続いて、Python の準備運動です。
 この章では「**実用コードでは毎日使うのに、入門書では後回しになりがち**」な 3 つを扱います。
 
@@ -8,7 +14,7 @@
 - **pytest**: テストを自動化するための定番ツール
 
 どれも「書いたことがない」前提で、**なぜ使うのか** から説明します。
-この章でも、書くコードはすべてリポジトリルート直下の `practice/` ディレクトリに置いて進めてください。
+この章でも、書くコードはすべてリポジトリルート直下の `practice/` フォルダに置いて進めてください。
 
 ## 2.1 この章でやること
 
@@ -18,8 +24,6 @@
 - 処理を複数の Python ファイルに分割し、`import` でつないで実行できる
 - pytest でテストを書き、`uv run --with pytest pytest` で実行して結果を読める
 - テストが**失敗したときの出力**を見て、どこが期待と違ったか判断できる
-
-**所要時間の目安: 60〜90 分**
 
 ## 2.2 前提知識: 「後始末」と「テストの自動化」
 
@@ -52,17 +56,26 @@
 
 ## 2.3 with 文: 後始末を自動化する
 
+`with` 文を使うと、「開いたら、何が起きても最後に必ず閉じる」流れを Python に任せられます。
+
+```mermaid
+flowchart LR
+  OPEN["1. with open(...) で開く"] --> WORK["2. ブロック内の処理"]
+  WORK -->|"最後まで正常終了"| CLOSE["3. 自動で close()"]
+  WORK -->|"途中でエラー発生"| CLOSE
+```
+
 ファイルを開いて読むだけのコードでも、後始末（`close()`）が必要です。
 まず「with を使わないやり方」と「with を使うやり方」を見比べます。
 
 ```python
 # with を使わないやり方（閉じ忘れの危険がある）
-f = open("practice/notes.txt")
+f = open("practice/notes.txt", encoding="utf-8")
 data = f.read()
 f.close()
 
 # with を使うやり方
-with open("practice/notes.txt") as f:
+with open("practice/notes.txt", encoding="utf-8") as f:
     data = f.read()
 # ← ブロックを抜けた時点で、自動的に f.close() が呼ばれる
 ```
@@ -74,7 +87,7 @@ with open("practice/notes.txt") as f:
 
 実際に動かしてみましょう。まず読む対象のファイル `practice/notes.txt` を作ります。
 
-```text
+```text title="practice/notes.txt"
 牛乳を買う
 健康診断の予約
 領収書の整理
@@ -82,13 +95,16 @@ with open("practice/notes.txt") as f:
 
 次に `practice/with_file.py` を作って、次を写してください。
 
-```python
-with open("practice/notes.txt") as f:
+```python title="practice/with_file.py"
+with open("practice/notes.txt", encoding="utf-8") as f:  # (1)!
     for line in f:
         print(line.strip())
 
-print(f.closed)
+print(f.closed)  # (2)!
 ```
+
+1. `encoding="utf-8"` を付けておくと、Windows 環境でも日本語のテキストファイルを文字化けやエラー（`UnicodeDecodeError`）なく安全に読めます。
+2. `with` ブロックを抜けた時点でファイルが自動的に閉じているか確認しています。`True` と表示されます。
 
 最後の `print(f.closed)` は、「ブロックを抜けたあと、本当にファイルが閉じているか」を
 確かめるための確認コードです。`closed` はファイルが閉じていれば `True` になる属性です。

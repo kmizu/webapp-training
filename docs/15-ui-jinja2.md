@@ -1,5 +1,11 @@
 # 第15章 Jinja2でHTML
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 6: 画面づくり</span>
+  <span class="chapter-meta__pill">所要時間: 75 分</span>
+  <span class="chapter-meta__pill">作業場所: mytodo/app/templates/ & routers/</span>
+</div>
+
 第14章までで、JSON を返す API が完成しました。
 この章では、その上に **ブラウザで触れる画面**を作ります。
 本研修では JavaScript フレームワーク（React / Vue など）は使わず、
@@ -10,7 +16,7 @@
 リポジトリの `sample/todo-app/` は引き続き**答え合わせ用の完成版**です。
 この章で写経する `routers/pages.py`、`templates/` の 4 ファイル、
 `static/style.css` はすべて完成版の実ファイルと同じ内容なので、
-写経が終わったら `diff` で答え合わせをします。
+写経が終わったら完成版と答え合わせをします。
 `main.py` は import 行ごと書き換えて pages ルーターと静的ファイルを
 組み込みます（残りの部分は第17章で追加し、そこで完成版と一致します）。
 
@@ -29,11 +35,8 @@
   追加できる
 - ブラウザで ToDo の一覧・絞り込み・追加・切替・削除が動くことを
   確認できる
-- 写経した 6 ファイルの `diff` が完成版と**差分なし**になり、
-  `main.py` の差分が「第17章で追加する部分のみ」になることを
-  確認できる
-
-**所要時間の目安: 75 分**
+- 写経した 6 ファイルが完成版と**差分なし**になり、
+  `main.py` の差分が「第17章で追加する部分のみ」になることを確認できる
 
 !!! info "前提となる状態"
     - 第14章末時点の `mytodo/`（JSON API が完成し、
@@ -43,7 +46,17 @@
 
 ## 15.2 前提知識
 
-コードに入る前に、この章の鍵になる概念を押さえておきます。
+コードに入る前に、第14章で作った JSON API とこの章で作る HTML 画面の違い、そして 4 つのテンプレートファイルの組み立て方を図で見ておきましょう。
+
+```mermaid
+flowchart LR
+  BR["ブラウザ<br/>GET /"] --> PG["pages.py"]
+  PG --> DB["repositories.py<br/>(ToDo 一覧を取得)"]
+  DB --> J2["Jinja2 で HTML 組み立て<br/>base.html ← index.html ← _list.html ← _row.html"]
+  J2 -->|"完成した HTML"| BR
+```
+
+この流れを踏まえて、鍵になる概念を押さえておきます。
 
 !!! note "サーバーサイドレンダリングとは"
     第13〜14章で作った API が返していたのは **JSON** でした。

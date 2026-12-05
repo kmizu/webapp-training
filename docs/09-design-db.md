@@ -1,5 +1,11 @@
 # 第9章 テーブル設計とマイグレーション
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 3: ToDo アプリの設計</span>
+  <span class="chapter-meta__pill">所要時間: 90 分</span>
+  <span class="chapter-meta__pill">作業場所: mytodo/migrations/</span>
+</div>
+
 第8章で「何を作るか」を紙の上で決めました。
 この章では、その要件を **DB のテーブル構造**に落とし込み、
 定義を **SQL ファイルとして管理する仕組み（マイグレーション）**を作ります。
@@ -14,8 +20,6 @@
 - マイグレーションとは何か、なぜ SQL をファイルで管理するのかを説明できる
 - `mytodo/migrations/001_init.sql` と `002_seed.sql` を作成し、
   `tododb` に適用してテーブルと初期データが入った状態にする
-
-**所要時間の目安: 90 分**
 
 この章で実際に手を動かすのは、SQL ファイルを 2 本作って `psql` で流し込む作業です。
 その前に、設計の考え方とマイグレーションの概念をしっかり押さえます。
@@ -98,6 +102,29 @@
 いきなり `CREATE TABLE` を書き始めるのではなく、まずテーブル同士の関係を図に起こします。
 文章やコードより先に図で整理しておくと、「この関係は実は多対多だから中間テーブルがいる」
 「このテーブルにはこの列が要らないのでは」といった設計の見落としに、SQL を書く前の段階で気づけます。
+
+```mermaid
+erDiagram
+  todos ||--o{ todo_tags : "0個以上のタグを持つ"
+  tags ||--o{ todo_tags : "0個以上のToDoに付く"
+  todos {
+    bigint id PK "自動採番"
+    text title "タイトル (必須)"
+    boolean done "完了フラグ"
+    date due_on "期限 (任意)"
+    smallint priority "優先度 1:高 2:中 3:低"
+    timestamptz created_at "作成日時"
+    timestamptz updated_at "更新日時"
+  }
+  todo_tags {
+    bigint todo_id PK,FK
+    bigint tag_id PK,FK
+  }
+  tags {
+    bigint id PK "自動採番"
+    text name UK "タグ名 (重複禁止)"
+  }
+```
 あとから気づいて、データが入った後に `ALTER TABLE` で作り直すよりずっと安上がりです。
 
 第8章で決めた要件（ToDo にタグを 0 個以上付けられる）を図にすると、こうなります。

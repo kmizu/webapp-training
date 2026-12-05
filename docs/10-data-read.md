@@ -1,5 +1,11 @@
 # 第10章 ドメインモデルとリポジトリ（Read系）
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 4: データアクセス層</span>
+  <span class="chapter-meta__pill">所要時間: 120 分</span>
+  <span class="chapter-meta__pill">作業場所: mytodo/app/</span>
+</div>
+
 第9章で、DB 側の土台（テーブルと初期データ）ができました。
 この章から、いよいよ **ToDo アプリの Python コード**を書き始めます。
 第8章で約束したとおり、ここからは写経式で進めます。
@@ -16,20 +22,45 @@
 - レイヤー分けとは何か、「DB の行」と「ドメインモデル」の違いを説明できる
 - `mytodo/` を uv プロジェクトにして、依存パッケージをインストールできる
 - `config.py` / `db.py` / `models.py` / `repositories.py`（Read系）/ `cli.py` を
-  写経し、`diff` で完成版と答え合わせできる
+  写経し、完成版と答え合わせできる
 - `uv run python -m app.cli init-db` でマイグレーションの管理を `cli.py` に切り替えられる
 - Read 系のリポジトリ関数で ToDo とタグを読み出せる
 
-**所要時間の目安: 120 分**
-
 この章で作るファイルは 7 つ（`pyproject.toml` と `app/` 配下の 6 つ）と、
 動作確認用の小さなスクリプトが 1 つです。
-量はありますが、1 つずつ写経しては `diff` で答え合わせする、
-という同じリズムの繰り返しです。
+量はありますが、1 つずつ写経しては答え合わせする、という同じリズムの繰り返しです。
+
+!!! tip "答え合わせ（差分比較）のコマンド ── Windows の方も安心！"
+    本文では答え合わせコマンドとして `diff -u` を書いていますが、Windows の PowerShell には標準で `diff -u` がありません。お使いの環境に合わせて次のどれかを使ってください（何も表示されなければ「完全一致＝合格」です）。
+
+    === "Windows（PowerShell / Git が入っている場合）"
+
+        ```powershell
+        git diff --no-index mytodo/app/models.py sample/todo-app/app/models.py
+        ```
+
+        VS Code を使っている場合は、左のファイル一覧で 2 つのファイルを選んで右クリック → **「選択項目を比較」** でも色付きで見比べられます。
+
+    === "macOS / Linux"
+
+        ```bash
+        diff -u mytodo/app/models.py sample/todo-app/app/models.py
+        ```
 
 ## 10.2 前提知識
 
-コードに入る前に、このアプリ全体を貫く 2 つの考え方を押さえておきます。
+コードに入る前に、アプリ全体のレイヤー構成を図で確認しておきます。この章で作るのは下半分（`db.py`・`models.py`・`repositories.py`）です。
+
+```mermaid
+flowchart TB
+  R["routers/<br/>HTTP の入口（第13〜16章）"] --> S["services.py<br/>業務ルール（第14章）"]
+  S --> REPO["repositories.py ★この章と第11章<br/>SQL を実行する層"]
+  REPO --> MOD["models.py ★この章<br/>Todo / Tag のデータ型"]
+  REPO --> DB["db.py / config.py ★この章<br/>DB 接続プールと設定"]
+  DB --> PG[("PostgreSQL")]
+```
+
+この全体図を頭に入れつつ、2 つの考え方を押さえておきます。
 
 !!! note "レイヤー分けとは"
     Web アプリのコードは、**役割ごとにファイル（層）を分けて**書くのが定石です。

@@ -1,5 +1,11 @@
 # 第6章 プレースホルダとトランザクション
 
+<div class="chapter-meta">
+  <span class="chapter-meta__pill">Part 2: Python と DB をつなぐ</span>
+  <span class="chapter-meta__pill">所要時間: 60〜90 分</span>
+  <span class="chapter-meta__pill">作業場所: practice/</span>
+</div>
+
 第5章で、Python から PostgreSQL を「動かす」ことはできるようになりました。
 この章では「**安全に動かす**」ための 2 本柱を扱います。
 
@@ -19,15 +25,25 @@
 - `conn.commit()` / `conn.rollback()` を明示的に呼ぶコードが書ける
 - `psycopg.errors` の例外を Python 側で拾って処理できる
 
-**所要時間の目安: 60〜90 分**
-
-この章でも、書くコードはすべてリポジトリルート直下の `practice/` ディレクトリに置き、
+この章でも、書くコードはすべてリポジトリルート直下の `practice/` フォルダに置き、
 実行はリポジトリのルートで `uv run --with 'psycopg[binary]' python ...` で行います
 （第5章と同じ決まりです）。`todos` テーブルに 7 行入っている前提で進めます。
 
 ## 6.2 前提知識
 
-手を動かす前に、この章の主役となる 2 つの概念を押さえておきましょう。
+手を動かす前に、この章の主役となる 2 つの概念を押さえておきましょう。まずは「なぜ文字列結合が危なくて、プレースホルダなら安全なのか」の違いです。
+
+```mermaid
+flowchart TD
+  subgraph NG["NG: f文字列や + で直接つなぐ"]
+    A1["ユーザーの入力<br/>x'; DROP TABLE users; --"] --> A2["SQL 文と合体して 1 本の文字列に"]
+    A2 --> A3["DB が『命令』として誤って実行してしまう"]
+  end
+  subgraph OK["OK: %s プレースホルダで分けて渡す"]
+    B1["SQL の型: WHERE name = %s"] --> B3["DB が『SQL命令』と『ただの値』を<br/>別々に扱うので安全"]
+    B2["値: (name,)"] --> B3
+  end
+```
 
 !!! note "SQL インジェクションとは"
     **SQL インジェクション**は、入力フォームなどから渡された「値」に
