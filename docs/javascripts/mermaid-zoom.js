@@ -2,11 +2,103 @@
 // MkDocs Material の closed Shadow DOM・非同期描画・instant navigation に完全対応
 (function () {
   const MODAL_ID = "mermaid-zoom-modal";
+  const STYLE_ID = "mermaid-zoom-inline-style";
   let currentScale = 1;
   let activeEl = null;
   let placeholder = null;
 
+  // extra.css のキャッシュズレでモーダルが崩れないよう、必要最小限のスタイルを自己完結で注入
+  function ensureStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = `
+      .mermaid-zoom-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        align-items: center;
+        justify-content: center;
+      }
+      .mermaid-zoom-modal.is-open { display: flex; }
+      .mermaid-zoom-modal__backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(10, 14, 20, 0.72);
+        backdrop-filter: blur(3px);
+      }
+      .mermaid-zoom-modal__dialog {
+        position: relative;
+        z-index: 1;
+        width: min(94vw, 1280px);
+        max-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        background: var(--md-default-bg-color, #fff);
+        color: var(--md-default-fg-color, #111);
+        border-radius: 14px;
+        border: 1px solid rgba(128, 128, 128, 0.25);
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+        overflow: hidden;
+      }
+      .mermaid-zoom-modal__toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.65rem 1rem;
+        border-bottom: 1px solid rgba(128, 128, 128, 0.18);
+        background: rgba(128, 128, 128, 0.06);
+      }
+      .mermaid-zoom-modal__hint { font-size: 0.75rem; opacity: 0.78; }
+      .mermaid-zoom-modal__controls { display: flex; align-items: center; gap: 0.35rem; }
+      .mermaid-zoom-modal__btn {
+        border: 1px solid rgba(128, 128, 128, 0.3);
+        background: var(--md-default-bg-color, #fff);
+        color: var(--md-default-fg-color, #111);
+        border-radius: 8px;
+        padding: 0.25rem 0.65rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .mermaid-zoom-modal__btn:hover {
+        border-color: var(--md-primary-fg-color, #009688);
+        color: var(--md-primary-fg-color, #009688);
+      }
+      .mermaid-zoom-modal__btn--close { margin-left: 0.3rem; }
+      .mermaid-zoom-modal__stage {
+        overflow: auto;
+        padding: 1.75rem;
+        display: flex;
+        min-height: 360px;
+      }
+      .mermaid-zoom-modal__canvas {
+        width: min(86vw, 1120px);
+        margin: auto;
+        display: flex;
+        justify-content: center;
+        transform-origin: top left;
+        transition: transform 0.12s ease;
+      }
+      .mermaid-zoom-modal__canvas .mermaid--zoomed {
+        width: 100%;
+        margin: 0;
+        padding: 1rem;
+        border: none;
+        background: transparent;
+        box-shadow: none;
+        cursor: default;
+      }
+      .mermaid-zoom-modal__canvas .mermaid--zoomed::after { display: none; }
+      .mermaid-zoom-placeholder { margin: 1.5rem 0; }
+    `;
+    document.head.appendChild(style);
+  }
+
   function ensureModal() {
+    ensureStyles();
     let modal = document.getElementById(MODAL_ID);
     if (modal) return modal;
 
