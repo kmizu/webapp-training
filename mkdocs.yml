@@ -87,6 +87,9 @@ plugins:
 extra_css:
   - stylesheets/extra.css
 
+extra_javascript:
+  - javascripts/mermaid-zoom.js
+
 nav:
   - はじめに: index.md
   - Part 1 復習:
